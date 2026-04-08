@@ -4,7 +4,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.andrewaleynik</groupId>
     <artifactId>universalparser</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
     <name>universalparser</name>
     <properties>
         <maven.compiler.source>19</maven.compiler.source>

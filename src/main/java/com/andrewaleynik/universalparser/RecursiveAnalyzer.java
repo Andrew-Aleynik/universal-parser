@@ -28,7 +28,8 @@ public class RecursiveAnalyzer extends AbstractAnalyzer {
             int end = matcher.end();
             int absStart = start + contentOffset;
             int absEnd = end + contentOffset;
-            if (root == null || (absStart < root.startIndex && absEnd > root.endIndex)) {
+
+            if (root == null || (absStart <= root.startIndex && absEnd >= root.endIndex)) {
                 root = Structure.of(absStart, absEnd);
             }
         }
@@ -38,28 +39,37 @@ public class RecursiveAnalyzer extends AbstractAnalyzer {
         }
 
         Deque<Structure> processingStack = new ArrayDeque<>();
-        processingStack.add(root);
+        processingStack.push(root);
 
-        Structure current;
         while (!processingStack.isEmpty()) {
-            current = processingStack.pop();
-            int currentStart = contentOffset + current.startIndex;
-            int currentEnd = contentOffset + current.endIndex;
-            matcher = pattern.matcher(content.substring(currentStart + 1, currentEnd - 1));
+            Structure current = processingStack.pop();
+
+            int currentAbsStart = current.startIndex;
+            int currentAbsEnd = current.endIndex;
+            int relStart = currentAbsStart - contentOffset;
+            int relEnd = currentAbsEnd - contentOffset;
+
+            String innerContent = content.substring(relStart + 1, relEnd - 1);
+
+            matcher = pattern.matcher(innerContent);
             while (matcher.find()) {
-                int innerStart = matcher.start();
-                int innerEnd = matcher.end();
+                int innerRelStart = matcher.start();
+                int innerRelEnd = matcher.end();
 
-                int absStart = currentStart + 1 + innerStart;
-                int absEnd = currentStart + 1 + innerEnd;
+                int childAbsStart = currentAbsStart + 1 + innerRelStart;
+                int childAbsEnd = currentAbsStart + 1 + innerRelEnd;
 
-                Structure child = Structure.of(absStart, absEnd);
-                processingStack.push(child);
+                Structure child = Structure.of(childAbsStart, childAbsEnd);
                 current.children.add(child);
+                processingStack.push(child);
             }
+
+            String currentContent = content.substring(relStart, relEnd);
             for (Analyzer childAnalyzer : childAnalyzers) {
-                List<Structure> childStructures =
-                        childAnalyzer.analyze(content.substring(currentStart, currentEnd), contentOffset + currentStart);
+                List<Structure> childStructures = childAnalyzer.analyze(
+                        currentContent,
+                        currentAbsStart
+                );
                 current.children.addAll(childStructures);
             }
         }
