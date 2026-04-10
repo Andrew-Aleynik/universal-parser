@@ -42,19 +42,30 @@ public class RecursiveAnalyzer extends AbstractAnalyzer {
             Structure current = processingStack.pop();
             String innerContent = content.substring(current.endPrefixIndex - contentOffset, current.endBodyIndex - contentOffset);
 
-            for (Analyzer analyzer : childAnalyzers) {
-                List<Structure> childStructures = analyzer.analyze(innerContent, current.endPrefixIndex);
-                current.addChildren(childStructures);
-            }
-
             Structure child = findStructure(innerContent, current.endPrefixIndex);
             while (child != null) {
                 current.addChild(child);
                 processingStack.push(child);
                 child = findStructure(innerContent.substring(child.endIndex - current.endPrefixIndex), child.endIndex);
             }
+            List<Structure> recursiveSubstructures = List.copyOf(current.children);
+
+            for (Analyzer analyzer : childAnalyzers) {
+                List<Structure> childStructures = analyzer.analyze(innerContent, current.endPrefixIndex).stream()
+                        .filter(structure -> disjoint(structure, recursiveSubstructures))
+                        .toList();
+                current.addChildren(childStructures);
+            }
         }
 
         return roots;
+    }
+
+    private boolean disjoint(Structure candidate, List<Structure> existing) {
+        return existing.stream()
+                .noneMatch(struct ->
+                        candidate.startIndex < struct.endIndex &&
+                                candidate.endIndex > struct.startIndex
+                );
     }
 }
