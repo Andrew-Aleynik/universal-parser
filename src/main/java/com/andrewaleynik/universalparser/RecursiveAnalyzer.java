@@ -1,9 +1,6 @@
 package com.andrewaleynik.universalparser;
 
-import java.util.ArrayDeque;
-import java.util.Collections;
-import java.util.Deque;
-import java.util.List;
+import java.util.*;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -34,7 +31,12 @@ public class RecursiveAnalyzer extends AbstractAnalyzer {
         }
 
         Deque<Structure> processingStack = new ArrayDeque<>();
-        processingStack.push(root);
+        List<Structure> roots = new ArrayList<>();
+        while (root != null) {
+            roots.add(root);
+            processingStack.push(root);
+            root = findStructure(content.substring(root.endIndex - contentOffset), root.endIndex);
+        }
 
         while (!processingStack.isEmpty()) {
             Structure current = processingStack.pop();
@@ -53,6 +55,6 @@ public class RecursiveAnalyzer extends AbstractAnalyzer {
             }
         }
 
-        return List.of(root);
+        return roots;
     }
 }

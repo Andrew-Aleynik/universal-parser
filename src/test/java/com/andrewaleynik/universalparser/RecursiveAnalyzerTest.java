@@ -102,6 +102,24 @@ class RecursiveAnalyzerTest {
         assertTrue(result.isEmpty());
     }
 
+    @Test
+    @DisplayName("Should handle multiple nested structures")
+    void shouldHandleMultipleNestedStructures() {
+        parentAnalyzer.addChildAnalyzer(analyzer);
+
+        String content = "[first {inner1} middle {inner2} last]";
+        List<Structure> result = parentAnalyzer.analyze(content, 0);
+
+        assertEquals(1, result.size());
+        Structure parent = result.get(0);
+
+        long testStructuresCount = parent.children.stream()
+                .filter(s -> s.name.equals("Test"))
+                .count();
+
+        assertEquals(2, testStructuresCount);
+    }
+
     private int calculateMaxDepth(Structure structure) {
         if (structure.children.isEmpty()) {
             return 1;
