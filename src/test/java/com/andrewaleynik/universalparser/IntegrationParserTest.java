@@ -1,9 +1,11 @@
 package com.andrewaleynik.universalparser;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
 import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class IntegrationParserTest {
@@ -19,11 +21,10 @@ class IntegrationParserTest {
     @DisplayName("Should build and parse complex HTML-like structure")
     void shouldParseHtmlLikeStructure() {
         List<Analyzer> analyzers = builder
-                .addLinear("<div[^>]*>.*?</div>", childBuilder ->
+                .addLinear("div", "<div[^>]*>", "</div>", childBuilder ->
                         childBuilder
-                                .addRepeatable("<p[^>]*>.*?</p>", pBuilder ->
-                                        pBuilder.addLinear("\\w+", empty -> {})
-                                )
+                                .addRepeatable("parag", "<p[^>]*>", "</p>", pBuilder -> {
+                                })
                 )
                 .build();
 
@@ -43,7 +44,9 @@ class IntegrationParserTest {
     @DisplayName("Should parse nested recursive structures")
     void shouldParseNestedRecursiveStructures() {
         List<Analyzer> analyzers = builder
-                .addRecursive("\\(.*\\)" , empty -> {})
+                .addRecursive("bracks", "\\(", "\\)", "\\(",
+                        "\\)", empty -> {
+                        })
                 .build();
 
         Analyzer mainAnalyzer = analyzers.get(0);
@@ -60,14 +63,12 @@ class IntegrationParserTest {
     @DisplayName("Should handle mixed analyzer types")
     void shouldHandleMixedAnalyzerTypes() {
         List<Analyzer> analyzers = builder
-                .addLinear("<root>.*?</root>", rootBuilder ->
+                .addLinear("root", "<root>", "</root>", rootBuilder ->
                         rootBuilder
-                                .addRepeatable("<item>.*?</item>", itemBuilder ->
-                                        itemBuilder.addLinear("\\d+", empty -> {})
-                                )
-                                .addLinear("<footer>.*?</footer>", footerBuilder ->
-                                        footerBuilder.addLinear("\\w+", empty -> {})
-                                )
+                                .addRepeatable("item", "<item>", "</item>", itemBuilder -> {
+                                })
+                                .addLinear("footer", "<footer>", "</footer>", footerBuilder -> {
+                                })
                 )
                 .build();
 
@@ -78,7 +79,6 @@ class IntegrationParserTest {
 
         assertEquals(1, result.size());
         Structure root = result.get(0);
-        // Should have both repeatable items and linear footer
         assertEquals(3, root.children.size());
     }
 }
