@@ -48,11 +48,10 @@ public class RecursiveAnalyzer extends AbstractAnalyzer {
                 processingStack.push(child);
                 child = findStructure(innerContent.substring(child.endIndex - current.endPrefixIndex), child.endIndex);
             }
-            List<Structure> recursiveSubstructures = List.copyOf(current.children);
 
             for (Analyzer analyzer : childAnalyzers) {
                 List<Structure> childStructures = analyzer.analyze(innerContent, current.endPrefixIndex).stream()
-                        .filter(structure -> disjoint(structure, recursiveSubstructures))
+                        .filter(structure -> disjoint(structure, current.children))
                         .toList();
                 current.addChildren(childStructures);
             }
